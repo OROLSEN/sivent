@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block titulo %}Panel General{% endblock %}
+{% block encabezado %}Panel General de SIVENT{% endblock %}
+
+{% block contenido %}
+<div class="grid-tarjetas">
+    <div class="tarjeta">
+        <div class="etiqueta">Productos Registrados</div>
+        <div class="valor">{{ resumen.total_productos or 0 }}</div>
+    </div>
+    <div class="tarjeta">
+        <div class="etiqueta">Clientes Registrados</div>
+        <div class="valor">{{ resumen.total_clientes or 0 }}</div>
+    </div>
+    <div class="tarjeta">
+        <div class="etiqueta">Proveedores</div>
+        <div class="valor">{{ resumen.total_proveedores or 0 }}</div>
+    </div>
+    <div class="tarjeta">
+        <div class="etiqueta">Ventas Totales</div>
+        <div class="valor">{{ resumen.total_ventas or 0 }}</div>
+    </div>
+    <div class="tarjeta">
+        <div class="etiqueta">Ventas Confirmadas</div>
+        <div class="valor">{{ ventas_info.ventas_confirmadas or 0 }}</div>
+    </div>
+    <div class="tarjeta">
+        <div class="etiqueta">Unidades en Stock</div>
+        <div class="valor">{{ inventario_info.stock_total or 0 }}</div>
+    </div>
+    <div class="tarjeta alerta-stock">
+        <div class="etiqueta">Productos Bajo Stock</div>
+        <div class="valor">{{ inventario_info.productos_bajo_stock or 0 }}</div>
+    </div>
+    <div class="tarjeta">
+        <div class="etiqueta">Monto Total Pagado</div>
+        <div class="valor">₡{{ "{:,.2f}".format(pagos_info.monto_total_pagado or 0) }}</div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Productos con Stock Bajo o Igual al Mínimo</h2>
+    {% if bajo_stock %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Producto</th>
+                    <th>Stock Actual</th>
+                    <th>Stock Mínimo</th>
+                    <th>Faltante</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in bajo_stock %}
+                    <tr>
+                        <td>{{ item.id_producto }}</td>
+                        <td>{{ item.nombre }}</td>
+                        <td>{{ item.cantidad_disponible }}</td>
+                        <td>{{ item.stock_minimo }}</td>
+                        <td>{{ item.cantidad_faltante }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="vacio">No hay productos por debajo del stock mínimo en este momento.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+# Created by venv; see https://docs.python.org/3/library/venv.html
+
+# Entorno virtual
+.venv/
+
+# Variables y credenciales
+.env
+.env.*
+!.env.example
+
+# Wallet de Oracle
+wallet/
+oracle_wallets/
+Wallet_*.zip
+*.sso
+*.p12
+*.pem
+*.jks
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Visual Studio Code
+.vscode/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}SIVENT{% endblock %} - Gestión de Inventario y Ventas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <h2>SIVENT</h2>
+                <span>Inventario y Ventas</span>
+            </div>
+            <nav class="menu">
+                <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}activo{% endif %}">Panel General</a>
+                <a href="{{ url_for('catalogos', seccion='productos') }}" class="{% if request.endpoint == 'catalogos' %}activo{% endif %}">Catálogos</a>
+                <a href="{{ url_for('inventario') }}" class="{% if request.endpoint == 'inventario' %}activo{% endif %}">Inventario</a>
+                <a href="{{ url_for('ventas_pagos') }}" class="{% if request.endpoint == 'ventas_pagos' %}activo{% endif %}">Ventas y Pagos</a>
+            </nav>
+        </aside>
+
+        <main class="contenido">
+            <header class="topbar">
+                <h1>{% block encabezado %}Panel General{% endblock %}</h1>
+            </header>
+
+            {% with mensajes = get_flashed_messages(with_categories=true) %}
+                {% if mensajes %}
+                    <div class="alertas">
+                        {% for categoria, mensaje in mensajes %}
+                            <div class="alerta alerta-{{ categoria }}">{{ mensaje }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="cuerpo">
+                {% block contenido %}{% endblock %}
+            </section>
+        </main>
+    </div>
+</body>
+</html>

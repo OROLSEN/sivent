@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block titulo %}Ventas y Pagos{% endblock %}
+{% block encabezado %}Gestión de Ventas, Detalles y Pagos{% endblock %}
+
+{% block contenido %}
+<div class="panel">
+    <h2>Nueva Venta</h2>
+    <form method="post" action="{{ url_for('ventas_pagos') }}">
+        <input type="hidden" name="accion" value="crear_venta">
+        <div class="form-grid">
+            <div class="campo">
+                <label>Cliente</label>
+                <select name="id_cliente" required>
+                    <option value="">Seleccione...</option>
+                    {% for c in clientes %}
+                        <option value="{{ c.id_cliente }}">{{ c.nombre }} ({{ c.identificacion }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="campo">
+                <label>Usuario</label>
+                <select name="id_usuario" required>
+                    <option value="">Seleccione...</option>
+                    {% for u in usuarios %}
+                        <option value="{{ u.id_usuario }}">{{ u.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="campo">
+                <label>Estado Inicial</label>
+                <select name="estado">
+                    <option value="BORRADOR">BORRADOR</option>
+                    <option value="CONFIRMADA">CONFIRMADA</option>
+                </select>
+            </div>
+        </div>
+        <div class="acciones-form">
+            <button type="submit" class="btn btn-primario">Crear Venta</button>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    <h2>Listado de Ventas</h2>
+    {% if ventas %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Usuario</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in ventas %}
+                    <tr>
+                        <td>#{{ v.id_venta }}</td>
+                        <td>{{ v.fecha_venta }}</td>
+                        <td>{{ v.nombre_cliente }}</td>
+                        <td>{{ v.nombre_usuario }}</td>
+                        <td>₡{{ "{:,.2f}".format(v.total or 0) }}</td>
+                        <td>{{ v.estado }}</td>
+                        <td>
+                            <a href="{{ url_for('ventas_pagos', venta_id=v.id_venta) }}"
+                               class="btn btn-secundario btn-sm">Gestionar</a>
+                            {% if v.estado == 'BORRADOR' %}
+                                <form method="post" action="{{ url_for('ventas_pagos', venta_id=v.id_venta) }}" class="form-inline">
+                                    <input type="hidden" name="accion" value="eliminar_venta">
+                                    <input type="hidden" name="id_venta" value="{{ v.id_venta }}">
+                                    <button type="submit" class="btn btn-peligro btn-sm"
+                                            onclick="return confirm('¿Eliminar esta venta en borrador?')">Eliminar</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="vacio">No hay ventas registradas.</p>
+    {% endif %}
+</div>
+
+{% if venta_activa %}
+<div class="panel">
+    <h2>Venta #{{ venta_activa.id_venta }} — {{ venta_activa.nombre_cliente }} (Total: ₡{{ "{:,.2f}".format(venta_activa.total or 0) }})</h2>
+
+    <form method="post" action="{{ url_for('ventas_pagos', venta_id=venta_activa.id_venta) }}">
+        <input type="hidden" name="accion" value="actualizar_venta">
+        <input type="hidden" name="id_venta" value="{{ venta_activa.id_venta }}">
+        <input type="hidden" name="id_cliente" value="{{ venta_activa.id_cliente }}">
+        <input type="hidden" name="id_usuario" value="{{ venta_activa.id_usuario }}">
+        <div class="form-grid">
+            <div class="campo">
+                <label>Estado de la Venta</label>
+                <select name="estado">
+                    <option value="BORRADOR" {% if venta_activa.estado == 'BORRADOR' %}selected{% endif %}>BORRADOR</option>
+                    <option value="CONFIRMADA" {% if venta_activa.estado == 'CONFIRMADA' %}selected{% endif %}>CONFIRMADA</option>
+                    <option value="ANULADA" {% if venta_activa.estado == 'ANULADA' %}selected{% endif %}>ANULADA</option>
+                </select>
+            </div>
+        </div>
+        <div class="acciones-form">
+            <button type="submit" class="btn btn-primario btn-sm">Actualizar Estado</button>
+            <a href="{{ url_for('ventas_pagos') }}" class="btn btn-secundario btn-sm">Cerrar Detalle</a>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    <h2>Detalles de la Venta #{{ venta_activa.id_venta }}</h2>
+    {% if venta_activa.estado == 'BORRADOR' %}
+        <form method="post" action="{{ url_for('ventas_pagos', venta_id=venta_activa.id_venta) }}">
+            <input type="hidden" name="accion" value="agregar_detalle">
+            <input type="hidden" name="id_venta" value="{{ venta_activa.id_venta }}">
+            <div class="form-grid">
+                <div class="campo">
+                    <label>Producto</label>
+                    <select name="id_producto" required>
+                        <option value="">Seleccione...</option>
+                        {% for p in productos %}
+                            <option value="{{ p.id_producto }}">
+                                {{ p.nombre }} — ₡{{ "{:,.2f}".format(p.precio_venta) }} (Stock: {{ p.cantidad_disponible }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="campo">
+                    <label>Cantidad</label>
+                    <input type="number" min="1" name="cantidad" required>
+                </div>
+                <div class="campo">
+                    <label>Precio Unitario</label>
+                    <input type="number" step="0.01" min="0.01" name="precio_unitario" required>
+                </div>
+            </div>
+            <div class="acciones-form">
+                <button type="submit" class="btn btn-primario btn-sm">Agregar Producto</button>
+            </div>
+        </form>
+        <br>
+    {% endif %}
+
+    {% if detalles %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Precio Unitario</th>
+                    <th>Subtotal</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                    <tr>
+                        <td>{{ d.id_detalle }}</td>
+                        <td>{{ d.nombre_producto }}</td>
+                        <td>{{ d.cantidad }}</td>
+                        <td>₡{{ "{:,.2f}".format(d.precio_unitario) }}</td>
+                        <td>₡{{ "{:,.2f}".format(d.subtotal) }}</td>
+                        <td>
+                            {% if venta_activa.estado == 'BORRADOR' %}
+                                <form method="post" action="{{ url_for('ventas_pagos', venta_id=venta_activa.id_venta) }}" class="form-inline">
+                                    <input type="hidden" name="accion" value="eliminar_detalle">
+                                    <input type="hidden" name="id_detalle" value="{{ d.id_detalle }}">
+                                    <button type="submit" class="btn btn-peligro btn-sm">Quitar</button>
+                                </form>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="vacio">Esta venta aún no tiene productos agregados.</p>
+    {% endif %}
+</div>
+
+<div class="panel">
+    <h2>Pagos de la Venta #{{ venta_activa.id_venta }}</h2>
+    {% if venta_activa.estado != 'ANULADA' %}
+        <form method="post" action="{{ url_for('ventas_pagos', venta_id=venta_activa.id_venta) }}">
+            <input type="hidden" name="accion" value="agregar_pago">
+            <input type="hidden" name="id_venta" value="{{ venta_activa.id_venta }}">
+            <div class="form-grid">
+                <div class="campo">
+                    <label>Monto</label>
+                    <input type="number" step="0.01" min="0.01" name="monto" required>
+                </div>
+                <div class="campo">
+                    <label>Método de Pago</label>
+                    <select name="metodo_pago" required>
+                        <option value="EFECTIVO">EFECTIVO</option>
+                        <option value="TARJETA">TARJETA</option>
+                        <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+                    </select>
+                </div>
+            </div>
+            <div class="acciones-form">
+                <button type="submit" class="btn btn-primario btn-sm">Registrar Pago</button>
+            </div>
+        </form>
+        <br>
+    {% endif %}
+
+    {% if pagos %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Método</th>
+                    <th>Monto</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pg in pagos %}
+                    <tr>
+                        <td>{{ pg.id_pago }}</td>
+                        <td>{{ pg.fecha_pago }}</td>
+                        <td>{{ pg.metodo_pago }}</td>
+                        <td>₡{{ "{:,.2f}".format(pg.monto) }}</td>
+                        <td>
+                            <form method="post" action="{{ url_for('ventas_pagos', venta_id=venta_activa.id_venta) }}" class="form-inline">
+                                <input type="hidden" name="accion" value="eliminar_pago">
+                                <input type="hidden" name="id_pago" value="{{ pg.id_pago }}">
+                                <button type="submit" class="btn btn-peligro btn-sm">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="vacio">No hay pagos registrados para esta venta.</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block titulo %}Inventario{% endblock %}
+{% block encabezado %}Movimientos de Inventario{% endblock %}
+
+{% block contenido %}
+<div class="panel">
+    <h2>Registrar Movimiento de Inventario</h2>
+    <form method="post" action="{{ url_for('inventario') }}">
+        <input type="hidden" name="accion" value="crear">
+        <div class="form-grid">
+            <div class="campo">
+                <label>Producto</label>
+                <select name="id_producto" required>
+                    <option value="">Seleccione...</option>
+                    {% for p in productos %}
+                        <option value="{{ p.id_producto }}">
+                            {{ p.nombre }} (Stock: {{ p.cantidad_disponible }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="campo">
+                <label>Usuario</label>
+                <select name="id_usuario" required>
+                    <option value="">Seleccione...</option>
+                    {% for u in usuarios %}
+                        <option value="{{ u.id_usuario }}">{{ u.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="campo">
+                <label>Tipo de Movimiento</label>
+                <select name="tipo_movimiento" required>
+                    <option value="ENTRADA">ENTRADA</option>
+                    <option value="SALIDA">SALIDA</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label>Cantidad</label>
+                <input type="number" min="1" name="cantidad" required>
+            </div>
+            <div class="campo">
+                <label>Venta Asociada (opcional, solo SALIDA)</label>
+                <select name="id_venta">
+                    <option value="">Ninguna</option>
+                    {% for v in ventas %}
+                        <option value="{{ v.id_venta }}">
+                            Venta #{{ v.id_venta }} - {{ v.nombre_cliente }} ({{ v.estado }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="campo">
+                <label>Observación</label>
+                <input type="text" name="observacion" placeholder="Ej. Compra proveedor o ajuste">
+            </div>
+        </div>
+        <div class="acciones-form">
+            <button type="submit" class="btn btn-primario">Registrar Movimiento</button>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    <h2>Historial de Movimientos</h2>
+    <form method="get" action="{{ url_for('inventario') }}" class="form-grid">
+        <div class="campo">
+            <label>Filtrar por Producto</label>
+            <select name="filtro_producto" onchange="this.form.submit()">
+                <option value="">Todos los productos</option>
+                {% for p in productos %}
+                    <option value="{{ p.id_producto }}"
+                        {% if filtro_producto and filtro_producto|int == p.id_producto %}selected{% endif %}>
+                        {{ p.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+
+    {% if movimientos %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Producto</th>
+                    <th>Tipo</th>
+                    <th>Cantidad</th>
+                    <th>Usuario</th>
+                    <th>Venta</th>
+                    <th>Observación</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in movimientos %}
+                    <tr>
+                        <td>{{ m.id_movimiento }}</td>
+                        <td>{{ m.fecha_movimiento }}</td>
+                        <td>{{ m.nombre_producto }}</td>
+                        <td>{{ m.tipo_movimiento }}</td>
+                        <td>{{ m.cantidad }}</td>
+                        <td>{{ m.nombre_usuario }}</td>
+                        <td>{{ '#' ~ m.id_venta if m.id_venta else '-' }}</td>
+                        <td>{{ m.observacion or '-' }}</td>
+                        <td>
+                            <form method="post" action="{{ url_for('inventario') }}" class="form-inline">
+                                <input type="hidden" name="accion" value="eliminar">
+                                <input type="hidden" name="id_movimiento" value="{{ m.id_movimiento }}">
+                                <button type="submit" class="btn btn-peligro btn-sm"
+                                        onclick="return confirm('¿Eliminar este movimiento?')">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="vacio">No hay movimientos de inventario registrados.</p>
+    {% endif %}
+</div>
+{% endblock %}
